@@ -75,7 +75,7 @@ def test_kpis_match_known_test_values_and_point_to_records(db):
     assert k["Folgeaufträge"]["ids"] == [2]
     hours = k["Geplante Einsatzstunden"]
     assert hours["value"] == 16.0 and hours["ids"] == [1, 2]
-    assert s7.UNKNOWN in hours["note"], "Auslastung ohne Soll-Stunden darf nicht erfunden werden"
+    assert k["Auslastung"]["value"] == s7.UNKNOWN, "Auslastung ohne Soll-Stunden darf nicht erfunden werden"
     assert all(v["source"] for v in k.values())
 
 
@@ -96,7 +96,27 @@ def test_invalid_period_rejected(db):
 def test_missing_tables_do_not_invent_values():
     c = sqlite3.connect(":memory:")
     k = by_name(s7.kpis(c, "2026-11-01", "2026-11-30"))
-    assert list(k) == ["Geplante Einsatzstunden"] and k["Geplante Einsatzstunden"]["value"] == 0.0
+    assert list(k) == ["Geplante Einsatzstunden", "Auslastung"] and k["Geplante Einsatzstunden"]["value"] == 0.0
+    assert k["Auslastung"]["value"] == s7.UNKNOWN
+
+
+def test_utilization_from_weekly_hours():
+    c = sqlite3.connect(":memory:")
+    c.execute("CREATE TABLE employees (id INTEGER PRIMARY KEY, name TEXT, employee_no TEXT, active INTEGER DEFAULT 1)")
+    c.execute(SHIFTS)
+    c.executemany("INSERT INTO employees(id, name, active) VALUES(?,?,?)", [(1, "A", 1), (2, "B", 1), (3, "Alt", 0)])
+    c.execute("INSERT INTO field_shifts(shift_date, start_time, end_time) VALUES('2026-11-02','08:00','16:00')")  # 8 Std.
+    s7.ensure_tables(c)
+    s7.set_weekly_hours(c, 1, 40)
+    s7.set_weekly_hours(c, 2, 16)
+    with pytest.raises(ValueError, match="inaktiv"):
+        s7.set_weekly_hours(c, 3, 20)
+    with pytest.raises(ValueError, match="zwischen"):
+        s7.set_weekly_hours(c, 1, 80)
+    util = by_name(s7.kpis(c, "2026-11-02", "2026-11-08"))["Auslastung"]  # 7 Tage: Kapazität 56 Std.
+    assert util["value"] == round(8 / 56 * 100, 1) and util["unit"] == "%" and util["ids"] == [1, 2]
+    s7.set_weekly_hours(c, 2, 0)
+    assert c.execute("SELECT weekly_hours FROM employees WHERE id=2").fetchone()[0] is None
 
 
 def log(db, job, ts, status="ok"):

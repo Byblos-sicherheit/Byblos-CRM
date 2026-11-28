@@ -30,6 +30,8 @@ def ensure_tables(conn):
         created_by TEXT,
         data TEXT NOT NULL,
         sha256 TEXT NOT NULL)""")
+    if _has(conn, "employees") and "weekly_hours" not in {r[1] for r in conn.execute("PRAGMA table_info(employees)")}:
+        conn.execute("ALTER TABLE employees ADD COLUMN weekly_hours REAL")
     conn.commit()
 
 
@@ -61,8 +63,22 @@ def _planned_hours(conn, start, end):
             continue  # unvollständige Schicht zählt nicht
         hours += (b - a).total_seconds() / 3600
         ids.append(sid)
-    return _kpi("Geplante Einsatzstunden", round(hours, 2), "Std.", "field_shifts (ohne abgesagte)", ids,
-                f"Auslastung in %: {UNKNOWN} – Soll-Stunden je Mitarbeiter sind nicht erfasst")
+    return _kpi("Geplante Einsatzstunden", round(hours, 2), "Std.", "field_shifts (ohne abgesagte)", ids)
+
+
+def _utilization(conn, start, end, planned):
+    """Auslastung = geplante Stunden / (Soll-Wochenstunden aktiver Mitarbeiter × Tage/7). Ohne Soll-Stunden unbekannt."""
+    rows = []
+    if _has(conn, "employees") and "weekly_hours" in {r[1] for r in conn.execute("PRAGMA table_info(employees)")}:
+        rows = conn.execute("SELECT id, weekly_hours FROM employees WHERE active=1 AND weekly_hours > 0").fetchall()
+    if not rows:
+        return _kpi("Auslastung", UNKNOWN, "", "employees.weekly_hours", [],
+                    "Soll-Stunden je Mitarbeiter fehlen – unter „KPI & Automationen → Soll-Stunden“ erfassen")
+    days = (date.fromisoformat(end) - date.fromisoformat(start)).days + 1
+    capacity = sum(h for _, h in rows) * days / 7
+    return _kpi("Auslastung", round(planned["value"] / capacity * 100, 1), "%",
+                "geplante Einsatzstunden ÷ Soll-Stunden aktiver Mitarbeiter", [r[0] for r in rows],
+                f"Kapazität {capacity:.1f} Std. aus {len(rows)} Mitarbeitern mit Soll-Stunden")
 
 
 def kpis(conn, start, end):
@@ -88,7 +104,8 @@ def kpis(conn, start, end):
                ORDER BY o.id""", (start, end))]
         result.append(_kpi("Folgeaufträge", len(ids), "Aufträge",
                            "angenommene Angebote von Kunden mit früherem angenommenen Angebot", ids))
-    result.append(_planned_hours(conn, start, end))
+    planned = _planned_hours(conn, start, end)
+    result += [planned, _utilization(conn, start, end, planned)]
     return result
 
 
@@ -134,3 +151,16 @@ def job_status(conn, job, now=None):
     else:
         status = "aktiv (nachgewiesen)"
     return {"job": job, "label": label, "status": status, "last_run": last_ts, "runs": len(runs)}
+
+
+MAX_WEEKLY_HOURS = 60  # Plausibilitätsgrenze; ArbZG erlaubt im Schnitt 48 Std./Woche
+
+
+def set_weekly_hours(conn, employee_id, hours):
+    """Soll-Wochenstunden eines aktiven Mitarbeiters setzen (None oder 0 = keine Angabe)."""
+    if hours is not None and not 0 <= float(hours) <= MAX_WEEKLY_HOURS:
+        raise ValueError(f"Soll-Stunden müssen zwischen 0 und {MAX_WEEKLY_HOURS} liegen")
+    if not conn.execute("SELECT 1 FROM employees WHERE id=? AND active=1", (employee_id,)).fetchone():
+        raise ValueError("Mitarbeiter nicht gefunden oder inaktiv")
+    conn.execute("UPDATE employees SET weekly_hours=? WHERE id=?", (float(hours) if hours else None, employee_id))
+    conn.commit()

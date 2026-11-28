@@ -2729,10 +2729,27 @@ def main():
         track_page_visit(run, current_user, page)
     except Exception:
         pass
-    if crm_stage5.canonical_role((current_user() or {}).get("role")) == "Inhaber/Admin":
-        admin_row = df("SELECT password_hash FROM users WHERE username='admin' AND active=1")
-        if not admin_row.empty and verify_password(crm_stage8.DEFAULT_ADMIN_PASSWORD, admin_row.iloc[0]["password_hash"]):
-            st.error("⚠️ Das Standardpasswort für „admin“ ist noch aktiv – bitte sofort unter Einstellungen ändern.")
+    # Standardpasswort: Konto ist erst nach eigenem Passwort nutzbar (einmal je Sitzung geprüft, PBKDF2 ist teuer)
+    me = current_user() or {}
+    if not st.session_state.get("_pw_ok"):
+        my_row = df("SELECT password_hash FROM users WHERE username=?", (me.get("username", ""),))
+        if not my_row.empty and verify_password(crm_stage8.DEFAULT_ADMIN_PASSWORD, my_row.iloc[0]["password_hash"]):
+            st.title("🔒 Eigenes Passwort festlegen")
+            st.warning("Ihr Konto nutzt noch das Standardpasswort. Bitte jetzt ein eigenes Passwort festlegen.")
+            with st.form("force_pw"):
+                new1 = st.text_input(f"Neues Passwort (mind. {crm_stage8.MIN_PASSWORD_LENGTH} Zeichen)", type="password")
+                new2 = st.text_input("Neues Passwort wiederholen", type="password")
+                if st.form_submit_button("🔒 Speichern", type="primary"):
+                    problem = crm_stage8.password_problem(new1, new2)
+                    if problem:
+                        st.error(problem)
+                    else:
+                        run("UPDATE users SET password_hash=? WHERE username=?", (hash_password(new1), me["username"]))
+                        log_action("password_changed_forced", me["username"])
+                        st.session_state["_pw_ok"] = True
+                        st.rerun()
+            st.stop()
+        st.session_state["_pw_ok"] = True
     # Render notification bell in sidebar
     try:
         from extensions_v2_security import render_notification_bell

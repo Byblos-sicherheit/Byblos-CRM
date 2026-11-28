@@ -6,11 +6,13 @@ gesonderter technischer Freigabe durch den Inhaber.
 
 ## 1. Vor dem ersten Einsatz
 
-1. Als `admin` anmelden und sofort das Passwort ändern (Einstellungen). Solange das Standardpasswort aktiv ist,
-   zeigt das CRM Admins nach dem Login eine rote Warnung, und der Betriebsstatus meldet einen Fehler.
+1. Als `admin` anmelden. Solange das Standardpasswort aktiv ist, verlangt das CRM sofort ein eigenes Passwort
+   (mindestens 10 Zeichen) und gibt vorher keine Seite frei.
 2. Unter **🛡️ Sicherheit → Zwei-Faktor-Auth** die 2FA für alle Admin-Konten einrichten
    (QR-Code mit einer Authenticator-App scannen, Code eingeben – erst dann ist 2FA aktiv).
 3. Unter **⚙️ System → Betriebsstatus** prüfen, dass keine Zeile mit ❌ übrig ist.
+4. Unter **📊 Übersicht → KPI & Automationen → Soll-Stunden** die vertraglichen Wochenstunden je Mitarbeiter
+   eintragen; erst dann berechnet das Dashboard die Auslastung in Prozent.
 
 ## 2. Software-Update (Migration)
 
