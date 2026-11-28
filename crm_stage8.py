@@ -28,6 +28,18 @@ TOTP_STEP = 30
 TOTP_DIGITS = 6
 BACKUP_MAX_AGE_DAYS = 7
 DEFAULT_ADMIN_PASSWORD = "admin123"  # nur zum Erkennen des unsicheren Auslieferungszustands
+MIN_PASSWORD_LENGTH = 10
+
+
+def password_problem(new, repeat):
+    """Fehlermeldung für ein ungeeignetes neues Passwort, sonst None."""
+    if new != repeat:
+        return "Die Passwörter stimmen nicht überein."
+    if len(new or "") < MIN_PASSWORD_LENGTH:
+        return f"Das Passwort muss mindestens {MIN_PASSWORD_LENGTH} Zeichen haben."
+    if new.strip().lower() in {DEFAULT_ADMIN_PASSWORD, "admin", "passwort", "password", "byblos123"}:
+        return "Dieses Passwort ist zu leicht zu erraten."
+    return None
 ADMIN_ROLES = ("admin", "inhaber/admin", "inhaber", "administrator")
 # Module, die app.py importiert, die im Repository aber (ganz oder teilweise) fehlen
 OPTIONAL_MODULES = ("extensions_v2_polish", "extensions_v2_prod1", "extensions_v2_prod2", "extensions_v2_remote_access",

@@ -183,6 +183,15 @@ def test_missing_pages_are_hidden_and_empty_sections_dropped():
     assert s8.available_sections(sections) == {"A": ["Kunden"]}, "prod1 existiert, aber ohne Seitenfunktion"
 
 
+@pytest.mark.parametrize("new,repeat,ok", [
+    ("Sicher-Byblos-2026", "Sicher-Byblos-2026", True),
+    ("admin123", "admin123", False), ("kurz", "kurz", False),
+    ("Passwort", "Passwort", False), ("Sicher-Byblos-2026", "anders-2026-xx", False),
+])
+def test_password_rules(new, repeat, ok):
+    assert (s8.password_problem(new, repeat) is None) == ok
+
+
 def test_cli_backup_command_logs_run(dbfile, tmp_path, monkeypatch):
     monkeypatch.setattr(s8, "__file__", str(tmp_path / "crm_stage8.py"))
     dbfile.rename(tmp_path / "byblos_crm.db")

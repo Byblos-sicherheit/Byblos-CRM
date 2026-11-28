@@ -11,6 +11,8 @@ gesonderter technischer Freigabe durch den Inhaber.
 2. Unter **🛡️ Sicherheit → Zwei-Faktor-Auth** die 2FA für alle Admin-Konten einrichten
    (QR-Code mit einer Authenticator-App scannen, Code eingeben – erst dann ist 2FA aktiv).
 3. Unter **⚙️ System → Betriebsstatus** prüfen, dass keine Zeile mit ❌ übrig ist.
+4. Unter **📊 Übersicht → KPI & Automationen → Soll-Stunden** die vertraglichen Wochenstunden je Mitarbeiter
+   eintragen; erst dann berechnet das Dashboard die Auslastung in Prozent.
 
 ## 2. Software-Update (Migration)
 
