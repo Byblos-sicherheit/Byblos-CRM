@@ -48,7 +48,7 @@ def generate_ics(events: List[Dict]) -> str:
     ]
 
     for ev in events:
-        uid = ev.get("uid") or hashlib.md5(f"{ev['title']}{ev['start']}".encode()).hexdigest()
+        uid = ev.get("uid") or hashlib.md5(f"{ev['title']}{ev['start']}".encode(), usedforsecurity=False).hexdigest()
         start = ev["start"]
         end   = ev.get("end", start)
         now   = datetime.now().strftime("%Y%m%dT%H%M%SZ")

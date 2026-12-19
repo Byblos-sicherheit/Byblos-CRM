@@ -857,7 +857,9 @@ def page_wiki(run_fn, df_fn, current_user_fn) -> None:
     with tabs[3]:
         q = st.text_input("🔍 Wissensdatenbank durchsuchen")
         if q and len(q) >= 2:
-            results = df_fn(f"SELECT title AS Titel, category AS Kategorie, substr(content,1,100) || '...' AS Vorschau FROM wiki_articles WHERE title LIKE '%{q}%' OR content LIKE '%{q}%'")
+            pattern = f"%{q}%"
+            results = df_fn("SELECT title AS Titel, category AS Kategorie, substr(content,1,100) || '...' AS Vorschau "
+                            "FROM wiki_articles WHERE title LIKE ? OR content LIKE ?", (pattern, pattern))
             if not results.empty:
                 st.success(f"{len(results)} Treffer für '{q}'")
                 st.dataframe(results, use_container_width=True)
