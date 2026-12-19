@@ -29,15 +29,18 @@ TOTP_DIGITS = 6
 BACKUP_MAX_AGE_DAYS = 7
 DEFAULT_ADMIN_PASSWORD = "admin123"  # nur zum Erkennen des unsicheren Auslieferungszustands
 MIN_PASSWORD_LENGTH = 10
+WEAK_PASSWORDS = {DEFAULT_ADMIN_PASSWORD, "admin", "passwort", "password", "byblos123",
+                  "1234567890", "0123456789", "12345678910", "qwertzuiop", "qwertyuiop", "passwort123"}
 
 
 def password_problem(new, repeat):
     """Fehlermeldung für ein ungeeignetes neues Passwort, sonst None."""
     if new != repeat:
         return "Die Passwörter stimmen nicht überein."
-    if len(new or "") < MIN_PASSWORD_LENGTH:
-        return f"Das Passwort muss mindestens {MIN_PASSWORD_LENGTH} Zeichen haben."
-    if new.strip().lower() in {DEFAULT_ADMIN_PASSWORD, "admin", "passwort", "password", "byblos123"}:
+    core = (new or "").strip()
+    if len(core) < MIN_PASSWORD_LENGTH:
+        return f"Das Passwort muss mindestens {MIN_PASSWORD_LENGTH} Zeichen haben (ohne Leerzeichen am Rand)."
+    if len(set(core)) < 4 or core.lower() in WEAK_PASSWORDS:
         return "Dieses Passwort ist zu leicht zu erraten."
     return None
 ADMIN_ROLES = ("admin", "inhaber/admin", "inhaber", "administrator")

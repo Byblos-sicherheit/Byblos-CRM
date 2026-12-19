@@ -1,0 +1,4 @@
+# Nur für Tests: pip install -r requirements-dev.txt
+-r requirements.txt
+pytest>=8.0
+httpx2>=2.0  # von starlette.testclient (FastAPI-Tests) benötigt
