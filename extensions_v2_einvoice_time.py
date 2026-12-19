@@ -156,8 +156,8 @@ def page_objects(run_fn, df_fn, next_number_fn, log_fn) -> None:
                    o.address AS Adresse, o.security_level AS Sicherheitslevel,
                    o.sla_response_minutes AS SLA_Min, o.active AS Aktiv
             FROM objects o LEFT JOIN customers c ON c.id=o.customer_id
-        """ + (f" WHERE o.name LIKE '%{q}%' OR o.address LIKE '%{q}%'" if q else "") +
-            " ORDER BY o.name")
+        """ + (" WHERE o.name LIKE ? OR o.address LIKE ?" if q else "") +
+            " ORDER BY o.name", (f"%{q}%", f"%{q}%") if q else ())
         if not objects.empty:
             c1, c2 = st.columns(2)
             c1.metric("Objekte gesamt", len(objects))
