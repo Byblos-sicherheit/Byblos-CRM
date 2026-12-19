@@ -1,0 +1,19 @@
+# Nie ins Image: Kundendaten, Backups, Geheimnisse, Git-Verlauf
+.git
+.github
+.claude
+*.db
+*.db-*
+*.db.vor-wiederherstellung-*
+backups/
+data/
+generated/
+imports/
+.env
+.env.*
+.streamlit/secrets.toml
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/

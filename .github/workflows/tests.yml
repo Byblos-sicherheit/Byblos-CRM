@@ -24,3 +24,22 @@ jobs:
         run: python test_imports.py
       - name: Tests
         run: python -m pytest -q test_*.py
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image bauen
+        run: docker build -t byblos-crm:ci .
+      - name: Keine Kundendaten im Image
+        run: |
+          if docker run --rm byblos-crm:ci sh -c 'ls /app/*.db /app/backups/* 2>/dev/null' | grep .; then
+            echo "Datenbank oder Backup im Image"; exit 1; fi
+      - name: App startet (Health-Check)
+        run: |
+          docker run -d --name crm -p 8501:8501 byblos-crm:ci
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8501/_stcore/health; then echo " OK"; exit 0; fi
+            sleep 2
+          done
+          docker logs crm; exit 1
