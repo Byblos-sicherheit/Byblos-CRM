@@ -128,18 +128,19 @@ def test_ml_predict_top3():
         assert 0.0 <= conf <= 100.0
 
 
-def test_ml_training():
-    """Trainingsdaten können hinzugefügt werden."""
-    from ml_logic import add_training_example, load_training_data, reset_training_data
+def test_ml_training(tmp_path, monkeypatch):
+    """Trainingsdaten können hinzugefügt werden – in einer Temp-Datei, nie in der echten."""
+    import ml_logic
+    from ml_logic import add_training_example, load_training_data
 
-    # Beispiel hinzufügen
+    real_file = ml_logic.TRAIN_FILE
+    before = real_file.read_bytes() if real_file.exists() else None
+    monkeypatch.setattr(ml_logic, "TRAIN_FILE", tmp_path / "training_data.json")
+
     add_training_example("Sondertext Testfall 12345", "Test-Kategorie")
-    data = load_training_data()
-    texts = [d["text"] for d in data]
+    texts = [d["text"] for d in load_training_data()]
     assert "Sondertext Testfall 12345" in texts
-
-    # Bereinigen
-    # (Kein vollständiger Reset um andere Tests nicht zu stören)
+    assert (real_file.read_bytes() if real_file.exists() else None) == before
 
 
 def test_ml_forecast_empty():

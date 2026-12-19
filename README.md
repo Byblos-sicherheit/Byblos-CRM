@@ -177,8 +177,7 @@ docker compose up -d
 ### Option 4: Manuell
 
 ```bash
-pip install -r byblos_crm_app/requirements.txt
-cd byblos_crm_app
+pip install -r requirements.txt
 streamlit run app.py
 ```
 
@@ -213,15 +212,16 @@ BYBLOS_STARTEN.bat → Modus 3 (Cloudflare Tunnel)
 ## 🏗️ Architektur
 
 ```
-byblos_crm_v2/
-├── byblos_crm_app/          # Haupt-App
-│   ├── app.py               # Router (176 Seiten)
-│   ├── ml_logic.py          # KI/ML Module
-│   ├── api_server.py        # FastAPI REST
-│   ├── extensions_v2_*.py   # Feature-Module (40+)
-│   └── requirements.txt
-├── tests/
-│   └── test_byblos_crm.py   # 72 Unit-Tests
+Byblos-CRM/
+├── app.py                   # Router (Streamlit)
+├── ml_logic.py              # KI/ML Module
+├── api_server.py            # FastAPI REST
+├── crm_stage1..8.py         # Kernlogik der Ausbaustufen
+├── crm_portal.py            # Mitarbeiterbereich
+├── extensions_v2_*.py       # Feature-Module
+├── requirements.txt         # Laufzeit-Pakete
+├── requirements-dev.txt     # + Test-Pakete
+├── test_*.py                # pytest-Tests
 ├── nginx/
 │   └── nginx.conf           # HTTPS Reverse-Proxy
 ├── .github/workflows/       # CI/CD
@@ -251,7 +251,8 @@ Byblos CRM ist Open Source — Beiträge sind herzlich willkommen!
 git clone https://github.com/DEIN-USERNAME/byblos-crm.git
 cd byblos-crm
 python -m venv venv && source venv/bin/activate
-pip install -r byblos_crm_app/requirements.txt
+pip install -r requirements-dev.txt
+python -m pytest -q test_*.py
 ```
 
 **Wie beitragen:**

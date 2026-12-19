@@ -65,7 +65,7 @@ font = "sans serif"
     # Pakete installieren
     print("[2/4] Installiere Python-Pakete...")
     pkgs = ["streamlit","pandas","openpyxl","reportlab","qrcode[pil]",
-            "Pillow","scikit-learn","cryptography","psutil"]
+            "Pillow","scikit-learn","cryptography","psutil","pdfplumber"]
     for pkg in pkgs:
         r = subprocess.run(
             [sys.executable, "-m", "pip", "install", pkg,

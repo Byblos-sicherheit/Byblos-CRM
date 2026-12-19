@@ -187,6 +187,8 @@ def test_missing_pages_are_hidden_and_empty_sections_dropped():
     ("Sicher-Byblos-2026", "Sicher-Byblos-2026", True),
     ("admin123", "admin123", False), ("kurz", "kurz", False),
     ("Passwort", "Passwort", False), ("Sicher-Byblos-2026", "anders-2026-xx", False),
+    (" " * 12, " " * 12, False), ("aaaaaaaaaaaa", "aaaaaaaaaaaa", False),
+    ("   kurz    ", "   kurz    ", False), ("1234567890", "1234567890", False),
 ])
 def test_password_rules(new, repeat, ok):
     assert (s8.password_problem(new, repeat) is None) == ok

@@ -10,11 +10,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir \
-    streamlit pandas openpyxl reportlab "qrcode[pil]" Pillow \
-    scikit-learn cryptography fastapi uvicorn python-multipart \
-    requests psutil \
-    && pip install --no-cache-dir pikepdf || true
+RUN pip install --no-cache-dir -r requirements.txt \
+    && (pip install --no-cache-dir pikepdf || true)
 
 COPY . .
 
