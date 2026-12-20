@@ -623,29 +623,20 @@ def seed_if_empty():
             run("INSERT INTO settings(key,value) VALUES(?,?)", (k, v))
     if df("SELECT COUNT(*) AS n FROM customers").iloc[0]["n"] == 0:
         customers = [
-            ("SD-001", "Beispielkunde Eins", "Herr Beispiel", "", "", "Schuetzenfest", "38465 Altendorf", "Deutschland", "Import aus alter Rechnung"),
-            ("SD-002", "Beispiel Sicherheit GmbH", "Kontakt Beispiel", "", "+49 (0) 176 42988324", "Musterstr. 2", "30880 Laatzen", "Deutschland", "Stammkunde Events/Messe"),
-            ("SD-0004", "Beispiel Security KG", "Kontakt Beispiel", "", "+49 (0) 176 42988324", "Musterplatz 3", "30177 Hannover", "Deutschland", "Stammkunde"),
-            ("SD-0005", "Beispiel Agentur GmbH", "Erika Musterfrau", "", "", "Musterweg 5", "70174 Stuttgart", "Deutschland", "Import aus alter Rechnung"),
+            ("SD-001", "Beispielkunde Eins", "Herr Beispiel", "", "", "Musterstr. 1", "38440 Musterstadt", "Deutschland", "Beispieldaten"),
+            ("SD-002", "Beispiel Sicherheit GmbH", "Kontakt Beispiel", "", "", "Musterstr. 2", "30880 Musterstadt", "Deutschland", "Beispieldaten"),
         ]
         for c in customers:
             run("""INSERT INTO customers(customer_no, company, contact_person, email, phone, street, zip_city, country, notes)
                    VALUES(?,?,?,?,?,?,?,?,?)""", c)
     if df("SELECT COUNT(*) AS n FROM employees").iloc[0]["n"] == 0:
-        for e in [("MA-001", "Fadl Allah El Sayed", "", "", 0, 1, ""), ("MA-002", "Kontakt Beispiel", "", "", 0, 1, "")]:
+        for e in [("MA-001", "Max Mustermann", "", "", 0, 1, ""), ("MA-002", "Erika Musterfrau", "", "", 0, 1, "")]:
             run("INSERT INTO employees(employee_no,name,phone,email,hourly_rate,active,notes) VALUES(?,?,?,?,?,?,?)", e)
     if df("SELECT COUNT(*) AS n FROM invoices").iloc[0]["n"] == 0:
+        # rein fiktive Beispielrechnungen – nie echte Kunden- oder Umsatzdaten ins Repository
         old = [
-            ("RE-0001", "SD-001", "2024-05-26", "2024-05-25", "Schuetzenfest", 552.00, 656.88),
-            ("RE-0002", "SD-002", "2024-06-04", "20.04.2024-26.04.2024", "Messe Hannover", 3264.83, 3885.14),
-            ("RE-0003", "SD-002", "2024-06-18", "2024-06-13", "Ideen Expo Hannover", 483.00, 574.77),
-            ("RE-0004", "SD-0005", "2024-07-08", "2024-06-30", "Bewachung Tuelau", 301.30, 358.55),
-            ("RE-0006", "SD-0004", "2024-07-03", "Juli 2024", "Sicherheitskraefte", 2540.00, 3022.60),
-            ("RE-0010", "SD-002", "2024-08-06", "Juli 2024", "Bruce Springsteen", 2409.75, 2867.60),
-            ("RE-0012", "SD-002", "2024-08-08", "Juli 2024", "ACDC", 4530.75, 5391.59),
-            ("RE-0015", "SD-0004", "2024-09-09", "August 2024", "Sicherheitskraefte", 5069.40, 6032.59),
-            ("RE-0021", "SD-002", "2024-10-04", "September 2024", "Messe IAA", 13112.14, 15603.44),
-            ("RE-0025", "SD-0004", "2024-10-04", "September 2024", "Musterobjekt", 9387.00, 11170.53),
+            ("RE-0001", "SD-001", "2024-05-26", "2024-05-25", "Beispiel Veranstaltungsschutz", 552.00, 656.88),
+            ("RE-0002", "SD-002", "2024-06-04", "Juni 2024", "Beispiel Objektschutz", 1000.00, 1190.00),
         ]
         for inv_no, cust_no, inv_date, service, desc, net, gross in old:
             cust = df("SELECT id FROM customers WHERE customer_no=?", (cust_no,))

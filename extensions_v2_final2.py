@@ -483,7 +483,7 @@ def page_semantic_search(df_fn) -> None:
     st.title("🤖 KI-Semantiksuche")
     st.caption("Intelligente Volltextsuche mit TF-IDF-Gewichtung über alle Datensätze.")
 
-    q = st.text_input("Suchbegriff eingeben", placeholder="z.B. 'Koetter Messe Hannover' oder 'überfällige Rechnung IAA'")
+    q = st.text_input("Suchbegriff eingeben", placeholder="z.B. 'Messe' oder 'überfällige Rechnung'")
     if len(q) < 2:
         st.info("Mindestens 2 Zeichen eingeben.")
         return

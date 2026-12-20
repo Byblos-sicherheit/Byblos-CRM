@@ -177,10 +177,16 @@ def test_page_sources_match_app_dispatch():
     assert found == s8.PAGE_SOURCES
 
 
-def test_missing_pages_are_hidden_and_empty_sections_dropped():
+def test_missing_pages_are_hidden_and_empty_sections_dropped(monkeypatch):
+    monkeypatch.setattr(s8, "PAGE_SOURCES", {
+        "Fehlt-Modul": ("extensions_v2_gibt_es_nicht", "page_x"),
+        "Fehlt-Funktion": ("extensions_v2_prod2", "page_gibt_es_nicht"),
+        "Da": ("extensions_v2_prod2", "page_print_schedule"),
+    })
     s8.page_available.cache_clear()
-    sections = {"A": ["Kunden", "Interne Nachrichten"], "B": ["GPS-Stempeluhr"], "C": ["Intelligenter Import"]}
-    assert s8.available_sections(sections) == {"A": ["Kunden"]}, "prod1 existiert, aber ohne Seitenfunktion"
+    sections = {"A": ["Kunden", "Fehlt-Modul", "Da"], "B": ["Fehlt-Modul"], "C": ["Fehlt-Funktion"]}
+    assert s8.available_sections(sections) == {"A": ["Kunden", "Da"]}
+    s8.page_available.cache_clear()
 
 
 @pytest.mark.parametrize("new,repeat,ok", [
