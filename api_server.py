@@ -8,6 +8,7 @@ Start:        uvicorn api_server:app --host 0.0.0.0 --port 8000 --reload
 Docs:         http://localhost:8000/docs
 """
 
+import hashlib
 import sqlite3
 from pathlib import Path
 
@@ -73,18 +74,20 @@ def get_db():
 def verify_api_key(x_api_key: Optional[str] = Header(None), conn=Depends(get_db)):
     if not x_api_key:
         raise HTTPException(401, "X-API-Key Header erforderlich")
+    # Neue Schlüssel liegen nur als Hash vor (extensions_v2_xtra.hash_api_key); alte Klartext-Schlüssel gelten weiter.
+    hashed = "sha256:" + hashlib.sha256(x_api_key.encode("utf-8")).hexdigest()
     cur = conn.execute(
-        "SELECT key_name, permissions FROM api_keys WHERE api_key=? AND active=1",
-        (x_api_key,)
+        "SELECT key_name, permissions, api_key FROM api_keys WHERE api_key IN (?, ?) AND active=1",
+        (hashed, x_api_key)
     )
     row = cur.fetchone()
     if not row:
         raise HTTPException(403, "Ungültiger oder deaktivierter API-Key")
     # Last-used aktualisieren
     conn.execute("UPDATE api_keys SET last_used=? WHERE api_key=?",
-                 (datetime.now().isoformat(), x_api_key))
+                 (datetime.now().isoformat(), row["api_key"]))
     conn.commit()
-    return dict(row)
+    return {"key_name": row["key_name"], "permissions": row["permissions"]}
 
 
 # ─────────────────────────────────────────────────────────────
