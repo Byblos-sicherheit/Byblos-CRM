@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 def make_db(tmp_path):
     """Temp-DB mit vollständigem App-Schema; gibt den Pfad zurück."""
     import app
-    db = tmp_path / "crm.db"
+    db = tmp_path / "byblos_crm.db"
     old = app.DB_PATH
     app.DB_PATH = db
     try:
