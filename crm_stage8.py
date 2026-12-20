@@ -51,7 +51,6 @@ OPTIONAL_MODULES = ("extensions_v2_polish", "extensions_v2_prod1", "extensions_v
 # Seite -> (Modul, Funktion) für alle Seiten aus diesen Modulen. Fehlt die Funktion, wird die Seite ausgeblendet
 # statt eine Fehlermeldung zu zeigen; liefert jemand das Modul nach, erscheint sie automatisch.
 PAGE_SOURCES = {
-    "Intelligenter Import": ("extensions_v2_prod1", "page_smart_import_v2"),
     "Angebots-PDF": ("extensions_v2_prod1", "page_offer_pdf"),
     "Lohnzettel-Versand": ("extensions_v2_prod1", "page_payroll_email"),
     "Rechnungsnummern-Check": ("extensions_v2_prod1", "page_invoice_number_check"),

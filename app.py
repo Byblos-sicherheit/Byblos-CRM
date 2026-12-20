@@ -2818,12 +2818,7 @@ def main():
         except Exception:
             page_bank_datev()
     elif page == "Intelligenter Import":
-        try:
-            from extensions_v2_prod1 import page_smart_import_v2
-            page_smart_import_v2(run, df, next_number, log_action,
-                                  extract_pdf_text, refresh_invoice_totals, BASE_DIR)
-        except Exception:
-            page_smart_import()
+        page_smart_import()
     elif page == "Mehrfach-Rechnungsimport": page_bulk_invoice_import(run, df, queue_dataframe_import, process_import_queue_item, extract_pdf_text, extract_image_text, enqueue_import)
     elif page == "Schnellsuche/KI": page_quick_search_ai(run, df)
     elif page == "Firmenprofile": page_company_profiles(run, df, ASSET_DIR, COMPANY)
