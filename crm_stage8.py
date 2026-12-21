@@ -119,7 +119,77 @@ def ensure_tables(conn):
         totp_secret TEXT NOT NULL,
         enabled INTEGER DEFAULT 0,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP)""")
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(users)")}
+    if cols and "session_version" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0")
+    ensure_indexes(conn)
     conn.commit()
+
+
+# ── Sitzungen widerrufen ─────────────────────────────────────────────────
+# Eine Streamlit-Sitzung bleibt sonst gültig, bis der Browser-Tab geschlossen wird – auch wenn das Konto
+# deaktiviert, das Passwort oder die Rolle geändert wurde. app.main() vergleicht deshalb bei jedem Lauf
+# diesen Fingerabdruck mit dem beim Login gemerkten.
+
+GLOBAL_SESSION_KEY = "session_global_version"
+
+
+def _global_session_version(conn):
+    row = conn.execute("SELECT value FROM settings WHERE key=?", (GLOBAL_SESSION_KEY,)).fetchone()
+    return row[0] if row else "0"
+
+
+def session_fingerprint(conn, username):
+    """Hash aus Passwort-Hash, Rolle, Sitzungsversion und globaler Version; None, wenn Konto fehlt/inaktiv."""
+    row = conn.execute("SELECT password_hash, role, COALESCE(session_version, 0) FROM users WHERE username=? AND active=1",
+                       (username or "",)).fetchone()
+    if row is None:
+        return None
+    raw = "|".join(str(x) for x in (*row, _global_session_version(conn)))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+LOGOUT_USER_SQL = "UPDATE users SET session_version=COALESCE(session_version,0)+1 WHERE username=?"
+LOGOUT_ALL_SQL = ("INSERT INTO settings(key, value) VALUES('" + GLOBAL_SESSION_KEY + "', '1') "
+                  "ON CONFLICT(key) DO UPDATE SET value=CAST(COALESCE(value,'0') AS INTEGER)+1")
+
+
+def logout_user_everywhere(conn, username):
+    conn.execute(LOGOUT_USER_SQL, (username,))
+    conn.commit()
+
+
+def logout_everyone(conn):
+    conn.execute(LOGOUT_ALL_SQL)
+    conn.commit()
+
+
+# ── Indizes für häufige Abfragen ─────────────────────────────────────────
+
+INDEXES = {
+    "ix_invoices_customer": ("invoices", "customer_id"),
+    "ix_invoices_status_due": ("invoices", "status, due_date"),
+    "ix_invoices_date": ("invoices", "invoice_date"),
+    "ix_invoice_items_invoice": ("invoice_items", "invoice_id"),
+    "ix_offers_customer": ("offers", "customer_id"),
+    "ix_offer_items_offer": ("offer_items", "offer_id"),
+    "ix_shifts_date": ("shifts", "shift_date"),
+    "ix_shifts_employee_date": ("shifts", "employee_id, shift_date"),
+    "ix_field_shifts_date": ("field_shifts", "shift_date"),
+    "ix_expenses_bwa_month": ("expenses", "bwa_month"),
+    "ix_audit_log_user_ts": ("audit_log", "username, ts"),
+    "ix_login_attempts_user_time": ("login_attempts", "username, success, attempt_time"),
+    "ix_login_attempts_time": ("login_attempts", "attempt_time"),
+    "ix_project_time_project": ("project_time", "project_id, log_date"),
+}
+
+
+def ensure_indexes(conn):
+    """Legt fehlende Indizes an; Tabellen, die es (noch) nicht gibt, werden übersprungen."""
+    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    for name, (table, cols) in INDEXES.items():
+        if table in tables:
+            conn.execute(f"CREATE INDEX IF NOT EXISTS {name} ON {table}({cols})")  # Namen aus fester Liste
 
 
 def new_secret():
