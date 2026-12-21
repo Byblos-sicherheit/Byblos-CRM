@@ -590,6 +590,27 @@ def verify_password(password, stored):
 def current_user():
     return st.session_state.get('user')
 
+
+def _current_fingerprint():
+    with conn() as c:
+        return crm_stage8.session_fingerprint(c, (current_user() or {}).get("username"))
+
+
+def remember_session():
+    """Nach eigener Passwortänderung: aktuelle Sitzung gültig halten."""
+    st.session_state["_session_fp"] = _current_fingerprint()
+
+
+def session_still_valid():
+    """Konto aktiv und seit dem Login weder Passwort, Rolle noch Sitzungsversion geändert (launch-readiness B)."""
+    fp = _current_fingerprint()
+    if fp is None:
+        return False
+    if st.session_state.get("_session_fp") is None:
+        st.session_state["_session_fp"] = fp
+        return True
+    return fp == st.session_state["_session_fp"]
+
 def require_role(allowed):
     user = current_user()
     return bool(user and crm_stage5.canonical_role(user.get('role')) in {crm_stage5.canonical_role(a) for a in allowed})
@@ -2558,12 +2579,11 @@ def page_settings():
                 row = df("SELECT password_hash FROM users WHERE username=?", (u.get("username", ""),))
                 if row.empty or not verify_password(old, row.iloc[0]["password_hash"]):
                     st.error("Aktuelles Passwort stimmt nicht.")
-                elif new1 != new2:
-                    st.error("Passwörter stimmen nicht überein.")
-                elif len(new1) < 8:
-                    st.error("Neues Passwort muss mindestens 8 Zeichen haben.")
+                elif crm_stage8.password_problem(new1, new2):
+                    st.error(crm_stage8.password_problem(new1, new2))
                 else:
                     run("UPDATE users SET password_hash=? WHERE username=?", (hash_password(new1), u.get("username")))
+                    remember_session()
                     log_action("password_changed", u.get("username"))
                     st.success("✅ Passwort erfolgreich geändert.")
 
@@ -2674,6 +2694,13 @@ def main():
     if 'user' not in st.session_state:
         login_screen()
         return
+    if not session_still_valid():
+        log_action("session_revoked", (current_user() or {}).get("username", ""))
+        for key in list(st.session_state.keys()):
+            del st.session_state[key]
+        st.warning("Ihre Sitzung wurde beendet (Konto geändert, deaktiviert oder abgemeldet). Bitte neu anmelden.")
+        login_screen()
+        return
 
     # Benachrichtigungen in Sidebar anzeigen
     try:
@@ -2736,6 +2763,7 @@ def main():
                         st.error(problem)
                     else:
                         run("UPDATE users SET password_hash=? WHERE username=?", (hash_password(new1), me["username"]))
+                        remember_session()
                         log_action("password_changed_forced", me["username"])
                         st.session_state["_pw_ok"] = True
                         st.rerun()

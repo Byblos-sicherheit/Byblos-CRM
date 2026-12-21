@@ -227,14 +227,32 @@ def page_rate_limit_monitor(df, run):
     c2.metric("Gesperrte Konten", int(fails["gesperrt"].sum()) if not fails.empty else 0)
     if fails.empty:
         st.success("Keine Fehlversuche in den letzten 15 Minuten.")
-        return
-    st.dataframe(fails.astype(str), use_container_width=True, hide_index=True)
-    locked = fails.loc[fails["gesperrt"], "username"].tolist()
-    if locked:
-        user = st.selectbox("Sperre aufheben für", locked)
-        if st.button("Freigeben"):
-            run("DELETE FROM login_attempts WHERE username=? AND success=0 AND attempt_time > datetime('now','-15 minutes')", (user,))
-            st.success(f"{user} freigegeben.")
+    else:
+        st.dataframe(fails.astype(str), use_container_width=True, hide_index=True)
+        locked = fails.loc[fails["gesperrt"], "username"].tolist()
+        if locked:
+            user = st.selectbox("Sperre aufheben für", locked)
+            if st.button("Freigeben"):
+                run("DELETE FROM login_attempts WHERE username=? AND success=0 AND attempt_time > datetime('now','-15 minutes')", (user,))
+                st.success(f"{user} freigegeben.")
+    _session_controls(df, run)
+
+
+def _session_controls(df, run):
+    import crm_stage8
+    st.subheader("Sitzungen beenden")
+    st.caption("Passwort-, Rollen- und Konto-Änderungen beenden offene Sitzungen automatisch. Hier zusätzlich von Hand: "
+               "ein Konto auf allen Geräten abmelden oder – bei Verdacht auf fremden Zugriff – alle Konten.")
+    users = df("SELECT username FROM users WHERE active=1 ORDER BY username")["username"].tolist()
+    if users:
+        who = st.selectbox("Konto", users, key="logout_user")
+        if st.button("Auf allen Geräten abmelden"):
+            run(crm_stage8.LOGOUT_USER_SQL, (who,))
+            st.success(f"{who} wird beim nächsten Klick abgemeldet.")
+    confirm = st.checkbox("Ich will wirklich alle Benutzer abmelden (auch mich).")
+    if st.button("Alle abmelden", disabled=not confirm):
+        run(crm_stage8.LOGOUT_ALL_SQL)
+        st.success("Alle Sitzungen beendet. Bitte neu anmelden.")
 
 
 # ── WhatsApp (nur Klick-zum-Chat-Links) ──────────────────────────────────
